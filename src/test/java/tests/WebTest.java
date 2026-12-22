@@ -13,6 +13,7 @@ public class WebTest {
     @BeforeClass
     public void start() {
         EdgeOptions options = new EdgeOptions();
+        options.addArguments("--window-size=1600,1400");
         options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         if (!Boolean.getBoolean("visible")) options.addArguments("--headless=new");
         driver = new EdgeDriver(options);
