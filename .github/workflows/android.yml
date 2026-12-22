@@ -1,0 +1,42 @@
+name: Wikipedia Android
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare emulator and server
+        run: |
+          sudo chmod 666 /dev/kvm
+          npm install -g appium@3.9.1
+          appium driver install uiautomator2@8.7.3
+          curl -fsSL --retry 3 https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-2.7.50515-r-2024-12-17.apk -o wiki.apk
+          echo "7af18c3c27956d1833294597bb605a8fbe922d83447131f7820944778f8dd917  wiki.apk" | sha256sum -c -
+          appium --address 127.0.0.1 > appium.log 2>&1 &
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          avd-name: egor-tsyrulnikov
+          disable-animations: true
+          script: |
+            adb install wiki.apk
+            mvn -B test -Dsuite=WikipediaTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-results
+          path: |
+            target/surefire-reports/
+            appium.log
